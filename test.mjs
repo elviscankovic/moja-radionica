@@ -27,16 +27,23 @@ assert.deepEqual(releaseUrls('elviscankovic/moje-radno-vrijeme'), {
 assert.throws(() => releaseUrls('neispravno'), /nije valjan/);
 
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-assert.equal((html.match(/<article class="app-card/g) || []).length, 4);
+assert.equal((html.match(/<article class="app-card/g) || []).length, 6);
 assert.match(html, /elvis\.cankovic@gmail\.com/);
-assert.equal((html.match(/data-download-button/g) || []).length, 2);
+assert.equal((html.match(/data-download-button/g) || []).length, 3);
 assert.match(html, /data-repository="elviscankovic\/moja-potrosnja-struje"/);
 assert.match(html, /data-repository="elviscankovic\/moje-radno-vrijeme"/);
-assert.match(html, /Zlatne ruke/);
-assert.doesNotMatch(html, /Otvori Zlatne ruke/);
-assert.doesNotMatch(html, /https:\/\/zlatne-ruke\.com\.hr\//);
-assert.match(html, /Kufer računa/);
-assert.match(html, /Još nije za javnu uporabu/);
-assert.match(html, /Moje radno vrijeme/);
+const cards = [...html.matchAll(/<article class="app-card[^"]*">[\s\S]*?<\/article>/g)].map(match => match[0]);
+for (const name of ['Zlatne ruke', 'Konak']) {
+  const card = cards.find(card => card.includes(`<h3>${name}</h3>`));
+  assert.ok(card, `Nedostaje kartica: ${name}`);
+  assert.match(card, /<span class="status">Nedostupno<\/span>/);
+  assert.doesNotMatch(card, /<a\b|app-card--ready|status--ready/);
+}
+for (const name of ['Moja potrošnja struje', 'Kufer računa', 'Moje radno vrijeme', 'MotoKarta']) {
+  const card = cards.find(card => card.includes(`<h3>${name}</h3>`));
+  assert.ok(card, `Nedostaje kartica: ${name}`);
+  assert.match(card, /status--ready/);
+  assert.match(card, /<a\b[^>]*href=/);
+}
 
 console.log('Test je prošao: sadržaj stranice i automatski najnoviji stabilni APK rade.');
